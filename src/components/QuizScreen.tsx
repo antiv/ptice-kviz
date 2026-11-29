@@ -29,6 +29,7 @@ const QuizScreen: React.FC<Props> = ({ quizSize, onFinish }) => {
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const nextQuestionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const hasFinishedRef = useRef(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const saveQuizResult = async (attempts: QuizAttempt[]) => {
     if (!user?.email) {
@@ -188,7 +189,6 @@ const QuizScreen: React.FC<Props> = ({ quizSize, onFinish }) => {
     }
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
-      if (nextQuestionTimeoutRef.current) clearTimeout(nextQuestionTimeoutRef.current);
     };
   }, [isAnswered]);
 
@@ -226,7 +226,42 @@ const QuizScreen: React.FC<Props> = ({ quizSize, onFinish }) => {
         }
       }, 2500); // Increased delay to show feedback
     }
+    return () => {
+      if (nextQuestionTimeoutRef.current) {
+        clearTimeout(nextQuestionTimeoutRef.current);
+      }
+    };
   }, [isAnswered, currentQuestionIndex, quizSize, attempts, onFinish]);
+
+  const currentAudioUrl = !loading && questions.length > 0
+    ? questions[currentQuestionIndex]?.audioUrl
+    : null;
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio || !currentAudioUrl) return;
+
+    audio.pause();
+    audio.currentTime = 0;
+    audio.src = currentAudioUrl;
+    audio.load();
+
+    const playPromise = audio.play();
+    if (playPromise !== undefined) {
+      playPromise.catch((err) => {
+        if (err?.name !== 'AbortError') {
+          console.warn('Automatska reprodukcija zvuka nije uspela:', err);
+        }
+      });
+    }
+
+    return () => {
+      audio.pause();
+      audio.currentTime = 0;
+      audio.removeAttribute('src');
+      audio.load();
+    };
+  }, [currentAudioUrl, currentQuestionIndex]);
 
 
   const handleAnswerSelect = (answer: string, isTimeout: boolean = false) => {
@@ -368,10 +403,8 @@ const QuizScreen: React.FC<Props> = ({ quizSize, onFinish }) => {
         
         <div className="mb-4">
           <audio 
-            key={currentQuestion.audioUrl} 
+            ref={audioRef}
             controls 
-            autoPlay 
-            src={currentQuestion.audioUrl}
             controlsList="nodownload nofullscreen noremoteplayback"
             style={{ width: '100%' }}
           >
