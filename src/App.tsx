@@ -223,7 +223,7 @@ const AppContent: React.FC = () => {
 
       <div className="text-center mt-4 mb-2">
         <small className="text-muted">
-          Oglašavanja preuzeta sa <a href="https://xeno-canto.org/" target="_blank" rel="noopener noreferrer" className="text-decoration-none">xeno-canto.org</a>
+          Oglašavanja preuzeta sa <a href="https://xeno-canto.org/" target="_blank" rel="noopener noreferrer" className="text-decoration-none">xeno-canto.org</a> · v1.2
         </small>
       </div>
     </div>

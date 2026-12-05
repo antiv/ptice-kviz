@@ -30,6 +30,7 @@ const QuizScreen: React.FC<Props> = ({ quizSize, onFinish }) => {
   const nextQuestionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const hasFinishedRef = useRef(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const mountedAudioRef = useRef<HTMLAudioElement | null>(null);
 
   const saveQuizResult = async (attempts: QuizAttempt[]) => {
     if (!user?.email) {
@@ -240,6 +241,7 @@ const QuizScreen: React.FC<Props> = ({ quizSize, onFinish }) => {
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio || !currentAudioUrl) return;
+    mountedAudioRef.current = audio;
 
     audio.pause();
     audio.currentTime = 0;
@@ -254,14 +256,26 @@ const QuizScreen: React.FC<Props> = ({ quizSize, onFinish }) => {
         }
       });
     }
-
-    return () => {
-      audio.pause();
-      audio.currentTime = 0;
-      audio.removeAttribute('src');
-      audio.load();
-    };
   }, [currentAudioUrl, currentQuestionIndex]);
+
+  useEffect(() => {
+    if (isAnswered && audioRef.current) {
+      audioRef.current.pause();
+    }
+  }, [isAnswered]);
+
+  useEffect(() => {
+    return () => {
+      const audio = mountedAudioRef.current;
+      if (audio) {
+        audio.pause();
+        audio.currentTime = 0;
+        audio.removeAttribute('src');
+        audio.load();
+        mountedAudioRef.current = null;
+      }
+    };
+  }, []);
 
 
   const handleAnswerSelect = (answer: string, isTimeout: boolean = false) => {
